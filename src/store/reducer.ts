@@ -20,6 +20,13 @@ export function boardReducer(state: BoardState, action: Action): BoardState {
         case "DELETE_TASK":
             return state.filter((task) => task.id !== action.payload);
 
+        case "UPDATE_TASK":
+            return state.map((task) =>
+                task.id === action.payload.id
+                    ? { ...task, title: action.payload.title, description: action.payload.description }
+                    : task
+            );
+
         case "REORDER_TASKS":
             return action.payload;
 

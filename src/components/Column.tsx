@@ -10,6 +10,7 @@ interface ColumnProps {
     title: string;
     tasks: Task[];
     onDeleteTask: (id: string) => void;
+    onUpdateTask: (id: string, title: string, description: string) => void;
 }
 
 const COLUMN_CONFIG: Record<ColumnType, {
@@ -42,7 +43,7 @@ const COLUMN_CONFIG: Record<ColumnType, {
     },
 };
 
-export const Column = memo(function Column({ id, title, tasks, onDeleteTask }: ColumnProps) {
+export const Column = memo(function Column({ id, title, tasks, onDeleteTask, onUpdateTask }: ColumnProps) {
     const taskIds = useMemo(() => tasks.map((t) => t.id), [tasks]);
     const config = COLUMN_CONFIG[id];
 
@@ -66,14 +67,14 @@ export const Column = memo(function Column({ id, title, tasks, onDeleteTask }: C
             <div
                 ref={setNodeRef}
                 className={`flex-1 rounded-2xl p-3 flex flex-col gap-2.5 transition-colors duration-150 min-h-[500px] ${isOver
-                        ? "bg-blue-50 border-2 border-dashed border-blue-300"
-                        : "bg-white border-2 border-transparent"
+                    ? "bg-blue-50 border-2 border-dashed border-blue-300"
+                    : "bg-white border-2 border-transparent"
                     }`}
                 style={{ boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}
             >
                 <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
                     {tasks.map((task) => (
-                        <TaskCard key={task.id} task={task} onDelete={onDeleteTask} />
+                        <TaskCard key={task.id} task={task} onDelete={onDeleteTask} onUpdate={onUpdateTask} />
                     ))}
 
                     {tasks.length === 0 && (

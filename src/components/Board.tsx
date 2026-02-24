@@ -125,6 +125,13 @@ export function Board() {
         [dispatch]
     );
 
+    const handleUpdateTask = useCallback(
+        (id: string, title: string, description: string) => {
+            dispatch({ type: "UPDATE_TASK", payload: { id, title, description } });
+        },
+        [dispatch]
+    );
+
     const handleDeleteTask = useCallback(
         (id: string) => {
             dispatch({ type: "DELETE_TASK", payload: id });
@@ -186,6 +193,7 @@ export function Board() {
                                     title={col.title}
                                     tasks={tasks.filter((t) => t.status === col.id)}
                                     onDeleteTask={handleDeleteTask}
+                                    onUpdateTask={handleUpdateTask}
                                 />
                             </div>
                         ))}
@@ -195,7 +203,7 @@ export function Board() {
                         <DragOverlay dropAnimation={{ duration: 150, easing: "ease" }}>
                             {activeTask ? (
                                 <div className="rotate-1 scale-105 opacity-95 shadow-xl">
-                                    <TaskCard task={activeTask} onDelete={() => { }} />
+                                    <TaskCard task={activeTask} onDelete={() => { }} onUpdate={() => { }} />
                                 </div>
                             ) : null}
                         </DragOverlay>,

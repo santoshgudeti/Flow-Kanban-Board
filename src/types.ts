@@ -15,4 +15,5 @@ export type Action =
     | { type: "MOVE_TASK"; payload: { id: string; status: ColumnType } }
     | { type: "DELETE_TASK"; payload: string }
     | { type: "INITIALIZE"; payload: Task[] }
-    | { type: "REORDER_TASKS"; payload: Task[] };
+    | { type: "REORDER_TASKS"; payload: Task[] }
+    | { type: "UPDATE_TASK"; payload: { id: string; title: string; description: string } };

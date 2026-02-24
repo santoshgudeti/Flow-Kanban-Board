@@ -1,5 +1,5 @@
-import React, { memo } from "react";
-import { Trash2, GripVertical } from "lucide-react";
+import React, { memo, useState, useRef, useEffect } from "react";
+import { Trash2, GripVertical, Edit2, Check, X } from "lucide-react";
 import { Task } from "../types";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -7,15 +7,25 @@ import { CSS } from "@dnd-kit/utilities";
 interface TaskCardProps {
     task: Task;
     onDelete: (id: string) => void;
+    onUpdate: (id: string, title: string, description: string) => void;
 }
 
-const STATUS_COLORS: Record<string, string> = {
-    todo: "bg-slate-100 text-slate-600",
-    inprogress: "bg-amber-100 text-amber-700",
-    done: "bg-emerald-100 text-emerald-700",
-};
+export const TaskCard = memo(function TaskCard({ task, onDelete, onUpdate }: TaskCardProps) {
+    const [isEditing, setIsEditing] = useState(false);
+    const [editTitle, setEditTitle] = useState(task.title);
+    const [editDesc, setEditDesc] = useState(task.description);
 
-export const TaskCard = memo(function TaskCard({ task, onDelete }: TaskCardProps) {
+    const titleRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (isEditing) {
+            setTimeout(() => titleRef.current?.focus(), 50);
+        } else {
+            setEditTitle(task.title);
+            setEditDesc(task.description);
+        }
+    }, [isEditing, task]);
+
     const {
         attributes,
         listeners,
@@ -26,11 +36,24 @@ export const TaskCard = memo(function TaskCard({ task, onDelete }: TaskCardProps
     } = useSortable({
         id: task.id,
         data: { type: "Task", task },
+        disabled: isEditing,
     });
 
     const style = {
         transition,
         transform: CSS.Translate.toString(transform),
+    };
+
+    const handleSave = () => {
+        if (editTitle.trim() && editDesc.trim()) {
+            onUpdate(task.id, editTitle.trim(), editDesc.trim());
+            setIsEditing(false);
+        }
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent) => {
+        if (e.key === "Enter" && e.ctrlKey) handleSave();
+        if (e.key === "Escape") setIsEditing(false);
     };
 
     if (isDragging) {
@@ -43,14 +66,55 @@ export const TaskCard = memo(function TaskCard({ task, onDelete }: TaskCardProps
         );
     }
 
+    if (isEditing) {
+        return (
+            <div
+                ref={setNodeRef}
+                style={style}
+                className="bg-white rounded-xl border-2 border-brand-400 shadow-md p-4 animate-scale-in"
+                onKeyDown={handleKeyDown}
+            >
+                <div className="flex flex-col gap-2">
+                    <input
+                        ref={titleRef}
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        className="text-sm font-semibold text-gray-800 bg-gray-50 border border-gray-200 rounded px-2 py-1 outline-none focus:border-brand-400"
+                        placeholder="Task title"
+                    />
+                    <textarea
+                        value={editDesc}
+                        onChange={(e) => setEditDesc(e.target.value)}
+                        className="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded px-2 py-1 outline-none focus:border-brand-400 resize-none"
+                        placeholder="Description"
+                        rows={3}
+                    />
+                    <div className="flex items-center justify-end gap-2 mt-1">
+                        <button
+                            onClick={() => setIsEditing(false)}
+                            className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors"
+                        >
+                            <X size={14} />
+                        </button>
+                        <button
+                            onClick={handleSave}
+                            className="p-1 text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 rounded transition-colors"
+                        >
+                            <Check size={14} />
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div
             ref={setNodeRef}
             style={style}
-            className="group bg-white rounded-xl border border-gray-100 shadow-card hover:shadow-card-hover transition-all duration-200 p-4 cursor-default animate-slide-up"
+            className="group bg-white rounded-xl border border-gray-100 shadow-card hover:shadow-card-hover transition-all duration-200 p-4 animate-slide-up"
         >
             <div className="flex items-start gap-2">
-                {/* Drag handle */}
                 <button
                     {...attributes}
                     {...listeners}
@@ -60,8 +124,11 @@ export const TaskCard = memo(function TaskCard({ task, onDelete }: TaskCardProps
                     <GripVertical size={15} />
                 </button>
 
-                {/* Content */}
-                <div className="flex-1 min-w-0">
+                <div
+                    className="flex-1 min-w-0 cursor-text group-hover:bg-gray-50/50 rounded-lg -m-1 p-1 transition-colors"
+                    onClick={() => setIsEditing(true)}
+                    title="Click to edit"
+                >
                     <h3 className="font-semibold text-gray-800 text-sm leading-snug truncate">
                         {task.title}
                     </h3>
@@ -76,14 +143,22 @@ export const TaskCard = memo(function TaskCard({ task, onDelete }: TaskCardProps
                     </p>
                 </div>
 
-                {/* Delete */}
-                <button
-                    onClick={() => onDelete(task.id)}
-                    className="flex-shrink-0 p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-all duration-150 opacity-0 group-hover:opacity-100"
-                    aria-label="Delete task"
-                >
-                    <Trash2 size={14} />
-                </button>
+                <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                    <button
+                        onClick={() => setIsEditing(true)}
+                        className="p-1.5 rounded-lg text-gray-300 hover:text-brand-500 hover:bg-brand-50 transition-colors"
+                        aria-label="Edit task"
+                    >
+                        <Edit2 size={14} />
+                    </button>
+                    <button
+                        onClick={() => onDelete(task.id)}
+                        className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                        aria-label="Delete task"
+                    >
+                        <Trash2 size={14} />
+                    </button>
+                </div>
             </div>
         </div>
     );

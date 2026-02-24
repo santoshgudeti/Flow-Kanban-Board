@@ -4,23 +4,22 @@ import { BoardState } from "../types";
 
 const STORAGE_KEY = "flow_tasks";
 
-export function useBoard() {
-    const [state, dispatch] = useReducer(boardReducer, initialState);
-
-    // Load from localStorage
-    useEffect(() => {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-            try {
-                const parsed = JSON.parse(saved) as BoardState;
-                dispatch({ type: "INITIALIZE", payload: parsed });
-            } catch (e) {
-                console.error("Failed to parse tasks from localStorage", e);
-            }
+function getInitialState(): BoardState {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+        try {
+            return JSON.parse(saved) as BoardState;
+        } catch (e) {
+            console.error("Failed to parse tasks from localStorage", e);
         }
-    }, []);
+    }
+    return initialState;
+}
 
-    // Save to localStorage
+export function useBoard() {
+    const [state, dispatch] = useReducer(boardReducer, undefined, getInitialState);
+
+    // Save to localStorage whenever state changes
     useEffect(() => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }, [state]);
